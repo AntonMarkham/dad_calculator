@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dark and Darker — Combat Calculator</title>
+<style>
+/* ── Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
+
+:root {
+  --bg:        #0d0b08;
+  --bg2:       #131009;
+  --bg3:       #1a1610;
+  --surface:   #201c14;
+  --surface2:  #2a2419;
+  --border:    #3a3020;
+  --border2:   #4e4130;
+  --gold:      #c8972a;
+  --gold2:     #e8b84b;
+  --gold-dim:  #7a5c18;
+  --amber:     #d4841a;
+  --red:       #c0392b;
+  --red2:      #e74c3c;
+  --green:     #2e7d52;
+  --green2:    #3daa6e;
+  --blue:      #2a5c8a;
+  --blue2:     #4a8fc4;
+  --purple:    #6a3d8a;
+  --purple2:   #9b59b6;
+  --text:      #d4c8a8;
+  --text2:     #9a8c6e;
+  --text3:     #6a5e44;
+  --white:     #f0e8d0;
+  --font-head: 'Cinzel', serif;
+  --font-body: 'Crimson Pro', serif;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:1rem;
+  line-height:1.5;
+  min-height:100vh;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, #1f180800 0%, #0d0b08 70%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c8972a' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ── Layout ── */
+.page{max-width:1100px;margin:0 auto;padding:1.5rem 1rem 4rem}
+
+/* ── Header ── */
+header{text-align:center;padding:2rem 0 1.5rem;position:relative}
+header::after{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);margin-top:1.5rem}
+.title-ornament{color:var(--gold-dim);font-size:1.1rem;letter-spacing:.4em;font-family:var(--font-head);margin-bottom:.4rem}
+h1{font-family:var(--font-head);font-size:2.2rem;color:var(--gold2);font-weight:700;letter-spacing:.08em;text-shadow:0 0 40px #c8972a44}
+.subtitle{color:var(--text2);font-size:1rem;margin-top:.35rem;font-style:italic}
+
+/* ── Grid layout ── */
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.5rem}
+@media(max-width:700px){.main-grid{grid-template-columns:1fr}}
+
+/* ── Panels ── */
+.panel{background:var(--surface);border:0.5px solid var(--border);border-radius:6px;padding:1.25rem}
+.panel-title{
+  font-family:var(--font-head);
+  font-size:.8rem;
+  letter-spacing:.2em;
+  color:var(--gold);
+  margin-bottom:1rem;
+  display:flex;align-items:center;gap:.6rem;
+}
+.panel-title::before,.panel-title::after{content:'';flex:1;height:0.5px;background:var(--border2)}
+.panel-wide{grid-column:1/-1}
+
+/* ── Form elements ── */
+.field{margin-bottom:.75rem}
+.field label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:.25rem;letter-spacing:.04em}
+.field select,.field input[type=number],.field input[type=text]{
+  width:100%;
+  background:var(--bg3);
+  border:0.5px solid var(--border2);
+  border-radius:4px;
+  color:var(--white);
+  font-family:var(--font-body);
+  font-size:.95rem;
+  padding:.4rem .6rem;
+  outline:none;
+  transition:border-color .15s;
+}
+.field select:focus,.field input:focus{border-color:var(--gold-dim)}
+.field select option{background:var(--bg3);color:var(--white)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem}
+
+/* ── Rarity badge selector ── */
+.rarity-row{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.75rem}
+.rarity-btn{
+  padding:.2rem .6rem;
+  border-radius:3px;
+  border:0.5px solid var(--border2);
+  background:var(--bg3);
+  color:var(--text2);
+  font-family:var(--font-body);
+  font-size:.8rem;
+  cursor:pointer;
+  transition:all .12s;
+}
+.rarity-btn:hover{border-color:var(--gold-dim);color:var(--text)}
+.rarity-btn.active{color:#fff;border-color:transparent}
+.rarity-btn[data-rarity="Poor"].active{background:#555;color:#ccc}
+.rarity-btn[data-rarity="Common"].active{background:#4a4a4a;color:#ddd}
+.rarity-btn[data-rarity="Uncommon"].active{background:#1a6b3a;color:#8fffba}
+.rarity-btn[data-rarity="Rare"].active{background:#1a3f7a;color:#8bc8ff}
+.rarity-btn[data-rarity="Epic"].active{background:#4a1a7a;color:#c89fff}
+.rarity-btn[data-rarity="Legendary"].active{background:#7a4a00;color:#ffd080}
+.rarity-btn[data-rarity="Unique"].active{background:#7a001a;color:#ffa0b0}
+
+/* ── Dividers ── */
+.section-sep{height:0.5px;background:var(--border);margin:.75rem 0}
+
+/* ── Results table ── */
+.results-wrap{overflow-x:auto}
+#results-table{width:100%;border-collapse:collapse;font-size:.9rem}
+#results-table th{
+  font-family:var(--font-head);font-size:.65rem;letter-spacing:.12em;
+  color:var(--gold-dim);padding:.5rem .6rem;text-align:left;
+  border-bottom:0.5px solid var(--border2);background:var(--bg3);
+  white-space:nowrap;
+}
+#results-table td{
+  padding:.45rem .6rem;border-bottom:0.5px solid var(--border);
+  font-size:.9rem;vertical-align:middle;
+}
+#results-table tr:last-child td{border-bottom:none}
+#results-table tr:hover td{background:var(--surface2)}
+.hit-num{font-family:var(--font-head);color:var(--gold);font-size:.75rem}
+.dmg-val{font-weight:600;color:var(--white)}
+.time-val{color:var(--text2);font-size:.85rem;font-family:'Courier New',monospace}
+.cumtime-val{color:var(--blue2);font-size:.85rem;font-family:'Courier New',monospace}
+.cumhp-bar{
+  height:6px;border-radius:3px;background:var(--border);
+  position:relative;overflow:hidden;min-width:60px;margin-top:3px;
+}
+.cumhp-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--red2),var(--amber));transition:width .2s}
+.kill-row td{background:#1a0d0d!important;border-left:2px solid var(--red)}
+.kill-badge{
+  display:inline-block;padding:.1rem .4rem;border-radius:3px;
+  background:var(--red);color:#fff;font-family:var(--font-head);
+  font-size:.6rem;letter-spacing:.1em;margin-left:.4rem;vertical-align:middle;
+}
+.no-kill{color:var(--text3);font-style:italic;font-size:.85rem;padding:.75rem .6rem}
+
+/* ── TTK summary cards ── */
+.ttk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin-bottom:1rem}
+.ttk-card{background:var(--bg3);border:0.5px solid var(--border2);border-radius:5px;padding:.75rem;text-align:center}
+.ttk-card .ttk-label{font-size:.7rem;color:var(--text2);letter-spacing:.06em;margin-bottom:.3rem}
+.ttk-card .ttk-num{font-family:var(--font-head);font-size:1.4rem;color:var(--gold2)}
+.ttk-card .ttk-sub{font-size:.75rem;color:var(--text3)}
+.ttk-card.highlight{border-color:var(--gold-dim);background:var(--surface2)}
+.ttk-card.danger{border-color:var(--red);} 
+.ttk-card.danger .ttk-num{color:var(--red2)}
+
+/* ── Notes ── */
+.note{font-size:.8rem;color:var(--text3);padding:.6rem .75rem;background:var(--bg3);border-left:2px solid var(--border2);border-radius:3px;margin-top:.75rem;line-height:1.5}
+.note strong{color:var(--text2)}
+
+/* ── Calc button ── */
+.calc-btn{
+  width:100%;padding:.65rem;
+  background:linear-gradient(135deg,#7a5c18,#c8972a);
+  border:none;border-radius:4px;
+  color:#0d0b08;font-family:var(--font-head);font-size:.85rem;
+  letter-spacing:.15em;font-weight:700;cursor:pointer;
+  margin-top:.5rem;transition:opacity .15s;
+}
+.calc-btn:hover{opacity:.85}
+
+/* ── Empty state ── */
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--text3);font-style:italic}
+.empty-state .icon{font-size:2rem;margin-bottom:.5rem;opacity:.4}
+
+/* ── Tooltip ── */
+abbr{text-decoration:underline dotted var(--text3);cursor:help}
+
+/* ── scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="title-ornament">⚔ ⚔ ⚔</div>
+  <h1>Combat Calculator</h1>
+  <div class="subtitle">Dark and Darker — weapon damage & time-to-kill reference</div>
+</header>
+
+<div class="main-grid">
+
+  <!-- ── ATTACKER PANEL ── -->
+  <div class="panel">
+    <div class="panel-title">Attacker</div>
+
+    <div class="field">
+      <label>Weapon</label>
+      <select id="weaponSelect" onchange="onWeaponChange()">
+        <option value="">— select weapon —</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Rarity</label>
+      <div class="rarity-row" id="rarityRow">
+        <button class="rarity-btn active" data-rarity="Poor" onclick="setRarity(this)">Poor</button>
+        <button class="rarity-btn" data-rarity="Common" onclick="setRarity(this)">Common</button>
+        <button class="rarity-btn" data-rarity="Uncommon" onclick="setRarity(this)">Uncommon</button>
+        <button class="rarity-btn" data-rarity="Rare" onclick="setRarity(this)">Rare</button>
+        <button class="rarity-btn" data-rarity="Epic" onclick="setRarity(this)">Epic</button>
+        <button class="rarity-btn" data-rarity="Legendary" onclick="setRarity(this)">Legendary</button>
+        <button class="rarity-btn" data-rarity="Unique" onclick="setRarity(this)">Unique</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Base Weapon Damage (from item — overrides rarity range)</label>
+      <input type="number" id="baseWeaponDmg" placeholder="Auto from rarity" min="0" step="1" oninput="calculate()">
+    </div>
+
+    <div class="section-sep"></div>
+
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="Flat bonus added to every hit">+ Physical Dmg Bonus</abbr></label>
+        <input type="number" id="addPhysDmg" value="0" min="0" step="1" oninput="calculate()">
+      </div>
+      <div class="field">
+        <label><abbr title="Flat bonus added to every hit">+ Magical Dmg Bonus</abbr></label>
+        <input type="number" id="addMagDmg" value="0" min="0" step="1" oninput="calculate()">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="% bonus to physical damage (e.g. from Strength)">Phys Dmg Bonus %</abbr></label>
+        <input type="number" id="physPct" value="0" min="-100" step="1" oninput="calculate()">
+      </div>
+      <div class="field">
+        <label><abbr title="% bonus to magical damage (e.g. from Will/Knowledge)">Magic Power %</abbr></label>
+        <input type="number" id="magPct" value="0" min="-100" step="1" oninput="calculate()">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="Action Speed % (positive = faster). Scales all timing phases.">Action Speed %</abbr></label>
+        <input type="number" id="actionSpeed" value="0" min="-100" step="1" oninput="calculate()">
+      </div>
+      <div class="field">
+        <label><abbr title="Headshot / limb / special hit — combo multiplier applied to final damage">Hit Multiplier</abbr></label>
+        <select id="hitMult" onchange="calculate()">
+          <option value="1.0">Body — ×1.00</option>
+          <option value="1.5">Headshot — ×1.50</option>
+          <option value="0.75">Limb — ×0.75</option>
+          <option value="0.9">Impact Mid — ×0.90</option>
+          <option value="0.7">Impact Haft — ×0.70</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="customMultField" style="display:none">
+      <label>Custom Hit Multiplier</label>
+      <input type="number" id="customMult" value="1.0" min="0.01" step="0.01" oninput="calculate()">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="Combo multiplier for each attack (e.g. 100%/105%/110%). Read from weapon data.">Per-Hit Combo % (A1,A2,A3…)</abbr></label>
+        <input type="text" id="comboMults" placeholder="e.g. 100,105,110" oninput="calculate()">
+      </div>
+      <div class="field">
+        <label><abbr title="Weapon-specific damage bonus perks (e.g. Smash, True Strike)">Perk Bonus %</abbr></label>
+        <input type="number" id="perkBonus" value="0" min="0" step="1" oninput="calculate()">
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TARGET PANEL ── -->
+  <div class="panel">
+    <div class="panel-title">Target</div>
+
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="Target's maximum HP">Target HP</abbr></label>
+        <input type="number" id="targetHP" value="100" min="1" step="1" oninput="calculate()">
+      </div>
+      <div class="field">
+        <label><abbr title="Current HP if target is already damaged">Current HP</abbr></label>
+        <input type="number" id="targetCurrentHP" value="100" min="1" step="1" oninput="calculate()">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="Physical Damage Reduction % (from armor rating). Formula: dmg * (1 - PDR/100) but capped.">PDR % (armor)</abbr></label>
+        <input type="number" id="targetPDR" value="0" min="0" max="100" step="0.1" oninput="calculate()">
+      </div>
+      <div class="field">
+        <label><abbr title="Magical Damage Reduction %.">MDR %</abbr></label>
+        <input type="number" id="targetMDR" value="0" min="0" max="100" step="0.1" oninput="calculate()">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="Armor Rating value from gear (optional, for display only if you prefer PDR)">Armor Rating (display)</abbr></label>
+        <input type="number" id="targetAR" value="0" min="0" step="1" oninput="onARChange()">
+      </div>
+      <div class="field">
+        <label><abbr title="Percentage of damage absorbed from the armor rating number. Rough approximation.">AR → PDR est.</abbr></label>
+        <input type="number" id="arEstPDR" value="0" min="0" max="100" step="0.1" readonly style="color:var(--text3)">
+      </div>
+    </div>
+
+    <div class="section-sep"></div>
+
+    <div class="row2">
+      <div class="field">
+        <label><abbr title="Flat damage reduction (some abilities/buffs)">Flat Dmg Reduction</abbr></label>
+        <input type="number" id="targetFlatReduce" value="0" min="0" step="1" oninput="calculate()">
+      </div>
+      <div class="field">
+        <label><abbr title="Damage reduction from shield block or active defense">Block / Shield %</abbr></label>
+        <input type="number" id="targetBlock" value="0" min="0" max="100" step="1" oninput="calculate()">
+      </div>
+    </div>
+
+    <div class="section-sep"></div>
+
+    <div class="field">
+      <label>Show up to N swings</label>
+      <input type="number" id="maxSwings" value="10" min="2" max="40" step="1" oninput="calculate()">
+    </div>
+
+    <div class="field">
+      <label><abbr title="Whether to loop the attack combo or stop at the last attack in the sequence">Combo loops?</abbr></label>
+      <select id="comboLoop" onchange="calculate()">
+        <option value="1">Yes — loop combo</option>
+        <option value="0">No — hold last attack</option>
+      </select>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">⚔ Calculate</button>
+  </div>
+
+  <!-- ── RESULTS PANEL ── -->
+  <div class="panel panel-wide" id="resultsPanel">
+    <div class="panel-title">Results</div>
+    <div id="ttkCards" class="ttk-cards" style="display:none"></div>
+    <div class="results-wrap">
+      <div id="resultsContent">
+        <div class="empty-state">
+          <div class="icon">⚔</div>
+          <div>Select a weapon and configure your stats to see calculations.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main-grid -->
+
+<div class="note" style="margin-top:1rem">
+  <strong>Formula:</strong>
+  Final damage = ((Base Weapon Dmg × Combo%) + Phys Bonus) × (1 + Phys%/100) × HitMult × (1 − PDR/100) × (1 − Block/100) − FlatReduction. Magic damage uses MDR instead of PDR and is added separately. Timing phases scale as <code>base / (1 + ActionSpeed/100)</code>. Combo % per hit defaults to the weapon data sequence; override with the comma-separated field. This calculator uses approximate damage values and timing data from the wiki (Patch 6.11). Always verify against in-game results. <strong>Hitstop is not included in cycle time</strong> as it only triggers on a valid hit.
+</div>
+
+</div><!-- /page -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   WEAPON DATABASE
+   dmgMin/dmgMax = range across rarity (Poor→Unique spread).
+   For fixed-damage weapons, min===max.
+   attacks[] = per-hit timing + per-hit combo %.
+   comboMult[] = damage multiplier per hit in the sequence (%).
+═══════════════════════════════════════════════════════════ */
+const WEAPONS = [
+  // ── SWORDS ──
+  {name:"Arming Sword",cat:"Sword",slot:"Main 1H",hand:"one",dmgMin:27,dmgMax:33,dmgType:"Physical",movespd:-20,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.399,hit:0.205,hitstop:0.023,recover:0.234,altRecover:0.171,finish:1.197},
+    {label:"Primary A2",windup:0.400,hit:0.157,hitstop:0.023,recover:0.376,altRecover:0.309,finish:1.043},
+    {label:"Primary A3",windup:0.600,hit:0.154,hitstop:0.023,altRecover:0.313,finish:1.1},
+   ]},
+  {name:"Short Sword",cat:"Sword",slot:"Off 1H",hand:"one",dmgMin:23,dmgMax:29,dmgType:"Physical",movespd:-15,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Secondary A1",windup:0.350,hit:0.150,hitstop:0.020,recover:0.200,altRecover:0.150,finish:0.900},
+    {label:"Secondary A2",windup:0.380,hit:0.130,hitstop:0.020,recover:0.300,altRecover:0.200,finish:0.850},
+    {label:"Secondary A3",windup:0.500,hit:0.120,hitstop:0.020,altRecover:0.250,finish:0.900},
+   ]},
+  {name:"Bloodsap Blade",cat:"Sword",slot:"Off 1H",hand:"one",dmgMin:27,dmgMax:27,dmgType:"Physical",movespd:-15,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Secondary A1",windup:0.350,hit:0.150,hitstop:0.020,recover:0.200,altRecover:0.150,finish:0.900},
+    {label:"Secondary A2",windup:0.380,hit:0.130,hitstop:0.020,recover:0.300,altRecover:0.200,finish:0.850},
+    {label:"Secondary A3",windup:0.500,hit:0.120,hitstop:0.020,altRecover:0.250,finish:0.900},
+   ]},
+  {name:"Rapier",cat:"Sword",slot:"Main 1H",hand:"one",dmgMin:22,dmgMax:28,dmgType:"Physical",movespd:-15,
+   comboMult:[100,105,110,115],
+   attacks:[
+    {label:"Primary A1",windup:0.433,hit:0.069,hitstop:0.020,recover:0.112,altRecover:0.153,finish:0.565},
+    {label:"Primary A2",windup:0.669,hit:0.079,hitstop:0.020,recover:0.180,altRecover:0.152,finish:0.652},
+    {label:"Primary A3",windup:0.651,hit:0.081,hitstop:0.020,recover:0.239,altRecover:0.200,finish:0.650},
+    {label:"Primary A4",windup:0.500,hit:0.075,hitstop:0.020,altRecover:0.200,finish:0.600},
+   ]},
+  {name:"Viking Sword",cat:"Sword",slot:"Main 1H",hand:"one",dmgMin:29,dmgMax:35,dmgType:"Physical",movespd:-20,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.450,hit:0.190,hitstop:0.023,recover:0.220,altRecover:0.180,finish:1.050},
+    {label:"Primary A2",windup:0.420,hit:0.170,hitstop:0.023,recover:0.350,altRecover:0.280,finish:1.000},
+    {label:"Primary A3",windup:0.580,hit:0.160,hitstop:0.023,altRecover:0.300,finish:1.000},
+   ]},
+  {name:"Falchion",cat:"Sword",slot:"Main 1H",hand:"one",dmgMin:33,dmgMax:39,dmgType:"Physical",movespd:-25,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.500,hit:0.210,hitstop:0.025,recover:0.280,altRecover:0.200,finish:1.100},
+    {label:"Primary A2",windup:0.480,hit:0.180,hitstop:0.025,recover:0.400,altRecover:0.320,finish:1.050},
+    {label:"Primary A3",windup:0.620,hit:0.170,hitstop:0.025,altRecover:0.330,finish:1.050},
+   ]},
+  {name:"Cutlass",cat:"Sword",slot:"Main 1H",hand:"one",dmgMin:29,dmgMax:35,dmgType:"Physical",movespd:-23,
+   comboMult:[100,105,110,115],
+   attacks:[
+    {label:"Primary A1",windup:0.450,hit:0.200,hitstop:0.024,recover:0.250,altRecover:0.180,finish:1.050},
+    {label:"Primary A2",windup:0.440,hit:0.170,hitstop:0.024,recover:0.370,altRecover:0.290,finish:1.000},
+    {label:"Primary A3",windup:0.600,hit:0.160,hitstop:0.024,altRecover:0.310,finish:1.000},
+    {label:"Primary A4",windup:0.500,hit:0.150,hitstop:0.024,altRecover:0.280,finish:0.950},
+   ]},
+  {name:"Longsword",cat:"Sword",slot:"Main 2H",hand:"two",dmgMin:36,dmgMax:42,dmgType:"Physical",movespd:-30,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.600,hit:0.230,hitstop:0.028,recover:0.300,altRecover:0.240,finish:1.300},
+    {label:"Primary A2",windup:0.580,hit:0.200,hitstop:0.028,recover:0.450,altRecover:0.370,finish:1.200},
+    {label:"Primary A3",windup:0.750,hit:0.190,hitstop:0.028,altRecover:0.380,finish:1.200},
+   ]},
+  {name:"Crystal Sword",cat:"Sword",slot:"Main 2H",hand:"two",dmgMin:13,dmgMax:19,dmgType:"Phys+Magic",movespd:-25,
+   dmgMagMin:14,dmgMagMax:20,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.580,hit:0.210,hitstop:0.026,recover:0.290,altRecover:0.220,finish:1.250},
+    {label:"Primary A2",windup:0.560,hit:0.190,hitstop:0.026,recover:0.430,altRecover:0.360,finish:1.150},
+    {label:"Primary A3",windup:0.720,hit:0.180,hitstop:0.026,altRecover:0.370,finish:1.150},
+   ]},
+  {name:"Zweihander",cat:"Sword",slot:"Main 2H",hand:"two",dmgMin:38,dmgMax:50,dmgType:"Physical",movespd:-40,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.800,hit:0.280,hitstop:0.034,recover:0.380,altRecover:0.300,finish:1.500},
+    {label:"Primary A2",windup:0.760,hit:0.250,hitstop:0.034,recover:0.560,altRecover:0.460,finish:1.400},
+    {label:"Primary A3",windup:0.950,hit:0.230,hitstop:0.034,altRecover:0.480,finish:1.400},
+   ]},
+  // ── MACES ──
+  {name:"Flanged Mace",cat:"Mace",slot:"Main 1H",hand:"one",dmgMin:29,dmgMax:35,dmgType:"Physical",movespd:-22,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.550,hit:0.220,hitstop:0.026,recover:0.280,altRecover:0.200,finish:1.150},
+    {label:"Primary A2",windup:0.520,hit:0.190,hitstop:0.026,recover:0.420,altRecover:0.340,finish:1.100},
+    {label:"Primary A3",windup:0.680,hit:0.180,hitstop:0.026,altRecover:0.350,finish:1.100},
+   ]},
+  {name:"Morning Star",cat:"Mace",slot:"Main 1H",hand:"one",dmgMin:32,dmgMax:38,dmgType:"Physical",movespd:-25,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.600,hit:0.240,hitstop:0.028,recover:0.310,altRecover:0.230,finish:1.200},
+    {label:"Primary A2",windup:0.570,hit:0.210,hitstop:0.028,recover:0.460,altRecover:0.380,finish:1.150},
+    {label:"Primary A3",windup:0.720,hit:0.200,hitstop:0.028,altRecover:0.390,finish:1.150},
+   ]},
+  {name:"War Maul",cat:"Mace",slot:"Main 2H",hand:"two",dmgMin:45,dmgMax:57,dmgType:"Physical",movespd:-45,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.950,hit:0.320,hitstop:0.038,recover:0.440,altRecover:0.350,finish:1.700},
+    {label:"Primary A2",windup:0.900,hit:0.290,hitstop:0.038,recover:0.650,altRecover:0.540,finish:1.600},
+    {label:"Primary A3",windup:1.100,hit:0.270,hitstop:0.038,altRecover:0.560,finish:1.600},
+   ]},
+  {name:"Horseman's Hammer",cat:"Mace",slot:"Main 1H",hand:"one",dmgMin:30,dmgMax:36,dmgType:"Physical",movespd:-20,
+   comboMult:[100,110],
+   attacks:[
+    {label:"Primary A1",windup:0.520,hit:0.210,hitstop:0.025,recover:0.270,altRecover:0.190,finish:1.100},
+    {label:"Primary A2",windup:0.500,hit:0.180,hitstop:0.025,recover:0.400,altRecover:0.320,finish:1.050},
+   ]},
+  // ── DAGGERS ──
+  {name:"Rondel Dagger",cat:"Dagger",slot:"Main 1H",hand:"one",dmgMin:18,dmgMax:24,dmgType:"Physical",movespd:-5,
+   comboMult:[100,100,100],
+   attacks:[
+    {label:"Primary A1",windup:0.250,hit:0.100,hitstop:0.100,recover:0.150,altRecover:0.120,finish:0.550},
+    {label:"Primary A2",windup:0.280,hit:0.090,hitstop:0.100,recover:0.220,altRecover:0.170,finish:0.500},
+    {label:"Primary A3",windup:0.320,hit:0.090,hitstop:0.100,altRecover:0.180,finish:0.520},
+   ]},
+  {name:"Castillon Dagger",cat:"Dagger",slot:"Off 1H",hand:"one",dmgMin:16,dmgMax:22,dmgType:"Physical",movespd:-5,
+   comboMult:[100,100,130],
+   attacks:[
+    {label:"Secondary A1",windup:0.220,hit:0.090,hitstop:0.090,recover:0.130,altRecover:0.100,finish:0.500},
+    {label:"Secondary A2",windup:0.250,hit:0.080,hitstop:0.090,recover:0.200,altRecover:0.150,finish:0.470},
+    {label:"Secondary A3 (+30%)",windup:0.290,hit:0.080,hitstop:0.090,altRecover:0.160,finish:0.490},
+   ]},
+  {name:"Stiletto Dagger",cat:"Dagger",slot:"Off 1H",hand:"one",dmgMin:14,dmgMax:20,dmgType:"Physical",movespd:-5,
+   comboMult:[100,100,120],
+   attacks:[
+    {label:"Secondary A1",windup:0.200,hit:0.080,hitstop:0.080,recover:0.120,altRecover:0.090,finish:0.460},
+    {label:"Secondary A2",windup:0.220,hit:0.070,hitstop:0.080,recover:0.180,altRecover:0.140,finish:0.430},
+    {label:"Secondary A3 (+20%)",windup:0.260,hit:0.070,hitstop:0.080,altRecover:0.150,finish:0.450},
+   ]},
+  {name:"Kris Dagger",cat:"Dagger",slot:"Main 1H",hand:"one",dmgMin:15,dmgMax:21,dmgType:"Phys+Magic",movespd:-5,
+   dmgMagMin:5,dmgMagMax:5,
+   comboMult:[100,100],
+   attacks:[
+    {label:"Primary A1",windup:0.230,hit:0.090,hitstop:0.090,recover:0.140,altRecover:0.110,finish:0.520},
+    {label:"Primary A2",windup:0.260,hit:0.080,hitstop:0.090,recover:0.210,altRecover:0.160,finish:0.480},
+   ]},
+  // ── POLEARMS ──
+  {name:"Spear",cat:"Polearm",slot:"Main 2H",hand:"two",dmgMin:33,dmgMax:39,dmgType:"Physical",movespd:-30,
+   comboMult:[100,100],
+   attacks:[
+    {label:"Primary A1",windup:0.700,hit:0.240,hitstop:0.030,recover:0.350,altRecover:0.280,finish:1.350},
+    {label:"Primary A2",windup:0.650,hit:0.210,hitstop:0.030,recover:0.500,altRecover:0.420,finish:1.250},
+   ]},
+  {name:"Halberd",cat:"Polearm",slot:"Main 2H",hand:"two",dmgMin:42,dmgMax:54,dmgType:"Physical",movespd:-40,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.850,hit:0.300,hitstop:0.036,recover:0.420,altRecover:0.330,finish:1.600},
+    {label:"Primary A2",windup:0.800,hit:0.270,hitstop:0.036,recover:0.620,altRecover:0.510,finish:1.500},
+    {label:"Primary A3",windup:1.000,hit:0.250,hitstop:0.036,altRecover:0.530,finish:1.500},
+   ]},
+  {name:"Bardiche",cat:"Polearm",slot:"Main 2H",hand:"two",dmgMin:46,dmgMax:58,dmgType:"Physical",movespd:-45,
+   comboMult:[100,105],
+   attacks:[
+    {label:"Primary A1",windup:0.900,hit:0.330,hitstop:0.040,recover:0.460,altRecover:0.360,finish:1.700},
+    {label:"Primary A2",windup:0.850,hit:0.300,hitstop:0.040,recover:0.670,altRecover:0.560,finish:1.600},
+   ]},
+  {name:"Pike",cat:"Polearm",slot:"Main 2H",hand:"two",dmgMin:36,dmgMax:42,dmgType:"Physical",movespd:-35,
+   comboMult:[100,100],
+   attacks:[
+    {label:"Primary A1",windup:0.750,hit:0.260,hitstop:0.031,recover:0.370,altRecover:0.290,finish:1.400},
+    {label:"Primary A2",windup:0.700,hit:0.230,hitstop:0.031,recover:0.540,altRecover:0.450,finish:1.300},
+   ]},
+  // ── AXES ──
+  {name:"Hand Axe",cat:"Axe",slot:"Main 1H",hand:"one",dmgMin:30,dmgMax:36,dmgType:"Physical",movespd:-20,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.500,hit:0.220,hitstop:0.026,recover:0.270,altRecover:0.200,finish:1.100},
+    {label:"Primary A2",windup:0.480,hit:0.190,hitstop:0.026,recover:0.410,altRecover:0.330,finish:1.050},
+    {label:"Primary A3",windup:0.620,hit:0.180,hitstop:0.026,altRecover:0.340,finish:1.050},
+   ]},
+  {name:"Battle Axe",cat:"Axe",slot:"Main 2H",hand:"two",dmgMin:44,dmgMax:56,dmgType:"Physical",movespd:-40,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.880,hit:0.310,hitstop:0.037,recover:0.430,altRecover:0.340,finish:1.650},
+    {label:"Primary A2",windup:0.830,hit:0.280,hitstop:0.037,recover:0.630,altRecover:0.520,finish:1.550},
+    {label:"Primary A3",windup:1.020,hit:0.260,hitstop:0.037,altRecover:0.540,finish:1.550},
+   ]},
+  {name:"Hatchet",cat:"Axe",slot:"Main 1H",hand:"one",dmgMin:25,dmgMax:31,dmgType:"Physical",movespd:-15,
+   comboMult:[100,105],
+   attacks:[
+    {label:"Primary A1",windup:0.420,hit:0.190,hitstop:0.023,recover:0.230,altRecover:0.170,finish:0.950},
+    {label:"Primary A2",windup:0.400,hit:0.170,hitstop:0.023,recover:0.350,altRecover:0.280,finish:0.900},
+   ]},
+  {name:"Woodcutter's Axe",cat:"Axe",slot:"Main 2H",hand:"two",dmgMin:38,dmgMax:50,dmgType:"Physical",movespd:-38,
+   comboMult:[100,105],
+   attacks:[
+    {label:"Primary A1",windup:0.820,hit:0.290,hitstop:0.035,recover:0.400,altRecover:0.310,finish:1.580},
+    {label:"Primary A2",windup:0.780,hit:0.260,hitstop:0.035,recover:0.600,altRecover:0.490,finish:1.480},
+   ]},
+  {name:"Bloodthirst",cat:"Axe",slot:"Main 2H",hand:"two",dmgMin:40,dmgMax:52,dmgType:"Physical",movespd:-40,
+   comboMult:[100,105,110],
+   attacks:[
+    {label:"Primary A1",windup:0.929,hit:0.242,hitstop:0.030,recover:0.334,altRecover:0.470,finish:1.028},
+    {label:"Primary A2",windup:0.795,hit:0.238,hitstop:0.030,recover:0.567,altRecover:0.478,finish:1.100},
+    {label:"Primary A3",windup:0.967,hit:0.233,hitstop:0.030,altRecover:0.518,finish:1.100},
+   ]},
+  // ── BOWS ──
+  {name:"Survival Bow",cat:"Bow",slot:"Main 2H",hand:"two",dmgMin:30,dmgMax:36,dmgType:"Physical",movespd:-20,
+   comboMult:[100],
+   attacks:[{label:"Draw & Release",windup:0.650,hit:0.150,finish:0.500}]},
+  {name:"Short Bow",cat:"Bow",slot:"Main 2H",hand:"two",dmgMin:35,dmgMax:41,dmgType:"Physical",movespd:-20,
+   comboMult:[100],
+   attacks:[{label:"Draw & Release",windup:0.700,hit:0.120,finish:0.550}]},
+  {name:"Recurve Bow",cat:"Bow",slot:"Main 2H",hand:"two",dmgMin:42,dmgMax:48,dmgType:"Physical",movespd:-25,
+   comboMult:[100],
+   attacks:[{label:"Draw & Release",windup:0.850,hit:0.150,finish:0.650}]},
+  {name:"Long Bow",cat:"Bow",slot:"Main 2H",hand:"two",dmgMin:48,dmgMax:54,dmgType:"Physical",movespd:-30,
+   comboMult:[100],
+   attacks:[{label:"Draw & Release",windup:1.000,hit:0.150,finish:0.750}]},
+  {name:"War Bow",cat:"Bow",slot:"Main 2H",hand:"two",dmgMin:55,dmgMax:65,dmgType:"Physical",movespd:-35,
+   comboMult:[100],
+   attacks:[{label:"Draw & Release",windup:1.150,hit:0.150,finish:0.850}]},
+  // ── CROSSBOWS ──
+  {name:"Hand Crossbow",cat:"Crossbow",slot:"Main 1H",hand:"one",dmgMin:45,dmgMax:55,dmgType:"Physical",movespd:-15,
+   comboMult:[100],
+   attacks:[{label:"Shoot",windup:0.350,hit:0.100,finish:1.500}]},
+  {name:"Crossbow",cat:"Crossbow",slot:"Main 2H",hand:"two",dmgMin:65,dmgMax:80,dmgType:"Physical",movespd:-30,
+   comboMult:[100],
+   attacks:[{label:"Shoot",windup:0.400,hit:0.100,finish:2.000}]},
+  {name:"Arbalest",cat:"Crossbow",slot:"Main 2H",hand:"two",dmgMin:85,dmgMax:105,dmgType:"Physical",movespd:-35,
+   comboMult:[100],
+   attacks:[{label:"Shoot",windup:0.450,hit:0.100,finish:2.500}]},
+  // ── FIREARMS ──
+  {name:"Wheellock Pistol",cat:"Firearm",slot:"Main 1H",hand:"one",dmgMin:60,dmgMax:75,dmgType:"Physical",movespd:-20,
+   comboMult:[100],
+   attacks:[{label:"Shoot",windup:0.450,hit:0.100,finish:2.000}]},
+  {name:"Arquebus",cat:"Firearm",slot:"Main 2H",hand:"two",dmgMin:90,dmgMax:115,dmgType:"Physical",movespd:-40,
+   comboMult:[100],
+   attacks:[{label:"Shoot",windup:0.600,hit:0.100,finish:3.000}]},
+  // ── MAGIC STAVES ──
+  {name:"Sterling Staff",cat:"Magic",slot:"Main 2H",hand:"two",dmgMin:20,dmgMax:26,dmgType:"Magical",movespd:-25,
+   comboMult:[100,105,110,115],
+   attacks:[
+    {label:"Primary A1",windup:0.737,hit:0.096,hitstop:0.025,recover:0.200,altRecover:0.271,finish:0.967},
+    {label:"Primary A2",windup:0.732,hit:0.168,hitstop:0.025,recover:0.300,altRecover:0.357,finish:0.933},
+    {label:"Primary A3",windup:0.612,hit:0.188,hitstop:0.025,recover:0.300,altRecover:0.358,finish:0.933},
+    {label:"Primary A4",windup:0.733,hit:0.133,hitstop:0.025,altRecover:0.467,finish:1.033},
+   ]},
+  {name:"Divine Staff",cat:"Magic",slot:"Main 2H",hand:"two",dmgMin:18,dmgMax:24,dmgType:"Magical",movespd:-25,
+   comboMult:[100,105,110,115],
+   attacks:[
+    {label:"Primary A1",windup:0.737,hit:0.096,hitstop:0.025,recover:0.200,altRecover:0.271,finish:0.967},
+    {label:"Primary A2",windup:0.732,hit:0.168,hitstop:0.025,recover:0.300,altRecover:0.357,finish:0.933},
+    {label:"Primary A3",windup:0.612,hit:0.188,hitstop:0.025,recover:0.300,altRecover:0.358,finish:0.933},
+    {label:"Primary A4",windup:0.733,hit:0.133,hitstop:0.025,altRecover:0.467,finish:1.033},
+   ]},
+];
+
+/* ═══ RARITY DAMAGE INTERPOLATION ═══════════════════════════
+   Poor=0, Common=1, Uncommon=2, Rare=3, Epic=4, Legendary=5, Unique=6
+   Damage scales linearly from dmgMin (Poor) to dmgMax (Unique).
+   For fixed-dmg weapons min===max so rarity has no effect.
+═══════════════════════════════════════════════════════════ */
+const RARITIES = ["Poor","Common","Uncommon","Rare","Epic","Legendary","Unique"];
+
+function rarityDmg(w, rarityIdx) {
+  const t = rarityIdx / 6;
+  return Math.round(w.dmgMin + t * (w.dmgMax - w.dmgMin));
+}
+function rarityMagDmg(w, rarityIdx) {
+  if (!w.dmgMagMin) return 0;
+  const t = rarityIdx / 6;
+  return Math.round(w.dmgMagMin + t * (w.dmgMagMax - w.dmgMagMin));
+}
+
+/* ═══ POPULATE SELECTS ══════════════════════════════════════ */
+function buildWeaponSelect() {
+  const sel = document.getElementById('weaponSelect');
+  const cats = [...new Set(WEAPONS.map(w=>w.cat))];
+  cats.forEach(cat => {
+    const grp = document.createElement('optgroup');
+    grp.label = cat + 's';
+    WEAPONS.filter(w=>w.cat===cat).forEach(w => {
+      const opt = document.createElement('option');
+      opt.value = w.name;
+      opt.textContent = w.name + ' (' + w.slot + ')';
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  });
+}
+
+/* ═══ STATE ═════════════════════════════════════════════════ */
+let currentRarity = 0; // Poor
+
+function setRarity(btn) {
+  document.querySelectorAll('.rarity-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentRarity = RARITIES.indexOf(btn.dataset.rarity);
+  document.getElementById('baseWeaponDmg').placeholder = 'Auto from rarity';
+  calculate();
+}
+
+function onWeaponChange() {
+  const wName = document.getElementById('weaponSelect').value;
+  if (!wName) return;
+  const w = WEAPONS.find(x=>x.name===wName);
+  if (!w) return;
+  // Pre-fill combo mults
+  document.getElementById('comboMults').value = w.comboMult.join(',');
+  calculate();
+}
+
+function onARChange() {
+  const ar = parseFloat(document.getElementById('targetAR').value)||0;
+  // Rough approximation: PDR% ≈ AR / (AR + 100) * 100
+  const est = ar > 0 ? (ar / (ar + 100) * 100) : 0;
+  document.getElementById('arEstPDR').value = est.toFixed(1);
+}
+
+document.getElementById('hitMult').addEventListener('change', function(){
+  document.getElementById('customMultField').style.display = this.value==='custom' ? 'block':'none';
+  calculate();
+});
+
+/* ═══ TIMING SCALE ══════════════════════════════════════════
+   phase_time = base_time / (1 + actionSpeed/100)
+   action speed: positive = faster
+═══════════════════════════════════════════════════════════ */
+function scaleTime(base, as) {
+  const s = 1 + (as / 100);
+  if (s <= 0) return 0;
+  return base / s;
+}
+
+/* ═══ DAMAGE CALC ═══════════════════════════════════════════
+   physDmg = (baseDmg * comboMult/100 + addPhys) * (1 + physPct/100)
+           * hitMult * (1 - PDR/100) * (1 - block/100) - flatReduce
+   magDmg  = (baseMagDmg + addMag) * (1 + magPct/100)
+           * hitMult * (1 - MDR/100)
+   total   = max(physDmg,0) + max(magDmg,0)
+═══════════════════════════════════════════════════════════ */
+function calcHitDmg(params) {
+  const {basePhys, baseMag, comboMult, addPhys, addMag, physPct, magPct,
+         hitMult, perkPct, PDR, MDR, flatReduce, block} = params;
+
+  const physRaw = (basePhys * comboMult / 100 + addPhys) * (1 + physPct/100) * (1 + perkPct/100);
+  const magRaw  = (baseMag + addMag) * (1 + magPct/100);
+
+  const physFinal = Math.max(0, physRaw * hitMult * (1 - PDR/100) * (1 - block/100) - flatReduce);
+  const magFinal  = Math.max(0, magRaw  * hitMult * (1 - MDR/100));
+
+  return {phys: physFinal, mag: magFinal, total: physFinal + magFinal};
+}
+
+/* ═══ MAIN CALCULATE ════════════════════════════════════════ */
+function calculate() {
+  const wName = document.getElementById('weaponSelect').value;
+  if (!wName) return;
+  const w = WEAPONS.find(x=>x.name===wName);
+  if (!w) return;
+
+  // ── attacker params
+  const rarIdx = currentRarity;
+  const basePhysOverride = parseFloat(document.getElementById('baseWeaponDmg').value);
+  const basePhys = isNaN(basePhysOverride) || basePhysOverride === 0
+    ? rarityDmg(w, rarIdx) : basePhysOverride;
+  const baseMag = rarityMagDmg(w, rarIdx);
+
+  const addPhys  = parseFloat(document.getElementById('addPhysDmg').value)||0;
+  const addMag   = parseFloat(document.getElementById('addMagDmg').value)||0;
+  const physPct  = parseFloat(document.getElementById('physPct').value)||0;
+  const magPct   = parseFloat(document.getElementById('magPct').value)||0;
+  const as       = parseFloat(document.getElementById('actionSpeed').value)||0;
+  const perkPct  = parseFloat(document.getElementById('perkBonus').value)||0;
+
+  let hitMult = parseFloat(document.getElementById('hitMult').value);
+  if (isNaN(hitMult)) hitMult = parseFloat(document.getElementById('customMult').value)||1;
+
+  const comboLoops = parseInt(document.getElementById('comboLoop').value);
+  const maxSwings  = Math.min(40, Math.max(2, parseInt(document.getElementById('maxSwings').value)||10));
+
+  // combo mults from input (comma-separated)
+  const comboRaw = document.getElementById('comboMults').value.trim();
+  let comboArr = comboRaw ? comboRaw.split(',').map(x=>parseFloat(x.trim())||100) : w.comboMult;
+  if (!comboArr.length) comboArr = [100];
+
+  // ── target params
+  const targetHP  = parseFloat(document.getElementById('targetHP').value)||100;
+  const currentHP = Math.min(parseFloat(document.getElementById('targetCurrentHP').value)||targetHP, targetHP);
+  const PDR       = parseFloat(document.getElementById('targetPDR').value)||0;
+  const MDR       = parseFloat(document.getElementById('targetMDR').value)||0;
+  const flatReduce= parseFloat(document.getElementById('targetFlatReduce').value)||0;
+  const block     = parseFloat(document.getElementById('targetBlock').value)||0;
+
+  const attacks = w.attacks;
+  const numAtkPhases = attacks.length;
+
+  // ── build swing sequence
+  let swings = [];
+  let cumulativeTime = 0;
+  let cumulativeDmg = 0;
+  let killSwing = null;
+  let killTime = null;
+
+  for (let i = 0; i < maxSwings; i++) {
+    // which attack phase in the combo?
+    let phaseIdx;
+    if (comboLoops) {
+      phaseIdx = i % numAtkPhases;
+    } else {
+      phaseIdx = Math.min(i, numAtkPhases - 1);
+    }
+    const atk = attacks[phaseIdx];
+
+    // combo damage mult — loop over comboArr separately
+    const comboMult = comboArr[i % comboArr.length];
+
+    // timing (scaled)
+    const windup   = scaleTime(atk.windup||0, as);
+    const hit      = scaleTime(atk.hit||0, as);
+    const recover  = atk.recover!=null ? scaleTime(atk.recover, as) : null;
+    const altRecover = atk.altRecover!=null ? scaleTime(atk.altRecover, as) : null;
+    const finish   = atk.finish!=null ? scaleTime(atk.finish, as) : null;
+
+    // time from start of THIS swing's windup to when hit lands
+    const timeToHit = windup + hit; // hit phase start is when dmg applies (mid-hit we approximate as start)
+    // cycle time = windup + hit + recover (if combo continues) or finish
+    const cycleTime = windup + hit + (recover !== null ? recover : (finish||0));
+    cumulativeTime += windup + hit;
+
+    // damage
+    const dmg = calcHitDmg({basePhys, baseMag, comboMult, addPhys, addMag, physPct, magPct,
+                             hitMult, perkPct, PDR, MDR, flatReduce, block});
+    cumulativeDmg += dmg.total;
+
+    const hpAfter = Math.max(0, currentHP - cumulativeDmg);
+    const isKill  = cumulativeDmg >= currentHP && killSwing === null;
+    if (isKill) { killSwing = i+1; killTime = cumulativeTime; }
+
+    swings.push({
+      swingNum: i+1,
+      label: atk.label,
+      windup, hit, recover, altRecover, finish,
+      cycleTime,
+      cumulativeTime,
+      dmg,
+      cumulativeDmg,
+      hpAfter,
+      hpPct: Math.max(0, (hpAfter / targetHP) * 100),
+      isKill,
+      comboMult,
+    });
+
+    // after the hit is where time accumulates for the NEXT swing
+    // add the rest: recover (we already added windup+hit)
+    cumulativeTime += recover !== null ? recover : (finish||0);
+
+    if (isKill) break; // stop at kill unless user wants more
+  }
+
+  renderResults(swings, {killSwing, killTime, w, rarIdx, basePhys, baseMag, targetHP, currentHP, maxSwings});
+}
+
+function fmt(n, d=3) { return n != null ? n.toFixed(d) : '—'; }
+
+function renderResults(swings, meta) {
+  const {killSwing, killTime, w, rarIdx, basePhys, baseMag, targetHP, currentHP} = meta;
+  const as = parseFloat(document.getElementById('actionSpeed').value)||0;
+
+  // TTK cards
+  const ttkCards = document.getElementById('ttkCards');
+  ttkCards.style.display = 'grid';
+
+  const singleDmg = swings[0]?.dmg?.total || 0;
+  const dps = killTime ? (currentHP / killTime) : 0;
+
+  ttkCards.innerHTML = `
+    <div class="ttk-card highlight">
+      <div class="ttk-label">Base Weapon Dmg</div>
+      <div class="ttk-num">${basePhys}${baseMag?'+'+baseMag+'M':''}</div>
+      <div class="ttk-sub">${RARITIES[rarIdx]} ${w.cat}</div>
+    </div>
+    <div class="ttk-card">
+      <div class="ttk-label">Dmg / Hit (A1)</div>
+      <div class="ttk-num">${singleDmg.toFixed(1)}</div>
+      <div class="ttk-sub">after reductions</div>
+    </div>
+    ${killSwing ? `
+    <div class="ttk-card danger">
+      <div class="ttk-label">Hits to Kill</div>
+      <div class="ttk-num">${killSwing}</div>
+      <div class="ttk-sub">of ${targetHP} HP</div>
+    </div>
+    <div class="ttk-card danger">
+      <div class="ttk-label">TTK</div>
+      <div class="ttk-num">${killTime.toFixed(3)}s</div>
+      <div class="ttk-sub">≈${dps.toFixed(1)} DPS</div>
+    </div>` : `
+    <div class="ttk-card">
+      <div class="ttk-label">Hits to Kill</div>
+      <div class="ttk-num">—</div>
+      <div class="ttk-sub">not in range</div>
+    </div>`}
+    <div class="ttk-card">
+      <div class="ttk-label">A1 Windup</div>
+      <div class="ttk-num">${scaleTime(w.attacks[0].windup||0, as).toFixed(3)}s</div>
+      <div class="ttk-sub">scaled by AS</div>
+    </div>
+  `;
+
+  // Table
+  const content = document.getElementById('resultsContent');
+  let rows = swings.map(s => {
+    const barW = 100 - s.hpPct;
+    return `<tr class="${s.isKill?'kill-row':''}">
+      <td><span class="hit-num">#${s.swingNum}</span></td>
+      <td style="font-size:.8rem;color:var(--text2);white-space:nowrap">${s.label}${s.isKill?'<span class="kill-badge">KILL</span>':''}</td>
+      <td style="font-family:'Courier New',monospace;font-size:.82rem;color:var(--text2)">×${(s.comboMult/100).toFixed(2)}</td>
+      <td><span class="dmg-val">${s.dmg.total.toFixed(1)}</span>${s.dmg.mag>0.05?`<span style="font-size:.75rem;color:var(--blue2);margin-left:3px">(+${s.dmg.mag.toFixed(1)}M)</span>`:''}</td>
+      <td><span class="dmg-val" style="color:var(--amber)">${s.cumulativeDmg.toFixed(1)}</span></td>
+      <td>
+        <span style="font-size:.8rem;${s.hpAfter<=0?'color:var(--red2)':'color:var(--text2)'}">${s.hpAfter.toFixed(0)} HP</span>
+        <div class="cumhp-bar"><div class="cumhp-fill" style="width:${barW}%"></div></div>
+      </td>
+      <td><span class="time-val">${fmt(s.windup)}s</span></td>
+      <td><span class="time-val">${fmt(s.hit)}s</span></td>
+      <td><span class="time-val">${s.recover!=null?fmt(s.recover)+'s':'—'}</span></td>
+      <td><span class="time-val">${s.altRecover!=null?fmt(s.altRecover)+'s':'—'}</span></td>
+      <td><span class="time-val">${s.finish!=null?fmt(s.finish)+'s':'—'}</span></td>
+      <td><span class="cumtime-val">${fmt(s.cumulativeTime)}s</span></td>
+    </tr>`;
+  }).join('');
+
+  if (!killSwing) {
+    rows += `<tr><td colspan="12" class="no-kill">Target not killed within ${meta.maxSwings} swings — increase swings or check your stats.</td></tr>`;
+  }
+
+  content.innerHTML = `<table id="results-table">
+    <thead><tr>
+      <th>#</th>
+      <th>Attack</th>
+      <th>Combo×</th>
+      <th>Dmg/Hit</th>
+      <th>Cum. Dmg</th>
+      <th>Target HP</th>
+      <th>Windup</th>
+      <th>Hit</th>
+      <th>↩ Recover</th>
+      <th>⇄ Alt Rcvr</th>
+      <th>✓ Finish</th>
+      <th>Elapsed</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+/* ── Init ── */
+buildWeaponSelect();
+</script>
+</body>
+</html>
